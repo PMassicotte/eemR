@@ -1,20 +1,55 @@
 #' @importFrom graphics par plot text filled.contour title
 #' @importFrom viridis viridis
 .plot_eem <- function(x, show_peaks, ...) {
-  filled.contour(
-    y = x$em,
-    x = x$ex,
-    z = t(x$x),
-    plot.title = title(
-      main = paste(x$sample, "\n", attr(x, "manucafturer"), sep = ""),
-      xlab = "Excitation (nm.)",
-      ylab = "Emission (nm.)"
-    ),
-    key.title = title("Fluorescence\nintensity"),
-    color.palette = viridis::viridis,
-    nlevels = 7,
-    ...
-  )
+  caller_env <- parent.frame()
+  dots <- as.list(match.call(expand.dots = FALSE)$...)
+  dot_names <- names(dots)
+  if (is.null(dot_names)) {
+    dot_names <- rep("", length(dots))
+  }
+
+  fc_formals <- setdiff(names(formals(filled.contour)), "...")
+  matched_idx <- pmatch(dot_names, fc_formals, duplicates.ok = TRUE)
+  is_fc <- !is.na(matched_idx)
+
+  fc_args <- dots[is_fc]
+  canon_fc_names <- fc_formals[matched_idx[is_fc]]
+  names(fc_args) <- canon_fc_names
+  fc_args$y <- x$em
+  fc_args$x <- x$ex
+  fc_args$z <- t(x$x)
+
+  if (!"nlevels" %in% canon_fc_names) {
+    fc_args$nlevels <- 7
+  }
+  if (!"color.palette" %in% canon_fc_names) {
+    fc_args$color.palette <- viridis::viridis
+  }
+  if (!"key.title" %in% canon_fc_names) {
+    fc_args$key.title <- quote(graphics::title("Fluorescence\nintensity"))
+  }
+
+  if (!"plot.title" %in% canon_fc_names) {
+    title_args <- dots[!is_fc]
+    title_names <- dot_names[!is_fc]
+    if (!"main" %in% title_names) {
+      title_args$main <- paste(
+        x$sample,
+        "\n",
+        attr(x, "manucafturer"),
+        sep = ""
+      )
+    }
+    if (!"xlab" %in% title_names) {
+      title_args$xlab <- "Excitation (nm.)"
+    }
+    if (!"ylab" %in% title_names) {
+      title_args$ylab <- "Emission (nm.)"
+    }
+    fc_args$plot.title <- as.call(c(quote(graphics::title), title_args))
+  }
+
+  do.call(filled.contour, fc_args, envir = caller_env)
 
   if (show_peaks) {
     coble_ex_peak <- list(b = 275, t = 275, a = 260, m = 312, c = 350)
@@ -32,7 +67,9 @@
 #'
 #' @param x An object of class \code{eemlist}.
 #' @param which An integer representing the index of eem to be plotted.
-#' @param ... Extra arguments for \code{image.plot}.
+#' @param ... Extra arguments passed to \code{filled.contour} (such as
+#'   \code{levels}, \code{nlevels}, and \code{color.palette}) or \code{title}
+#'   (such as \code{main}, \code{xlab}, and \code{ylab}).
 #' @param show_peaks Boolean indicating if Cobble's peaks should be displayed on
 #'   the surface plot. Default is FALSE.
 #' @param interactive If \code{TRUE} a Shiny app will start to visualize EEMS.

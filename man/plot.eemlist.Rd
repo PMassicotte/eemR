@@ -16,7 +16,9 @@
 \item{show_peaks}{Boolean indicating if Cobble's peaks should be displayed on
 the surface plot. Default is FALSE.}
 
-\item{...}{Extra arguments for \code{image.plot}.}
+\item{...}{Extra arguments passed to \code{filled.contour} (such as
+\code{levels}, \code{nlevels}, and \code{color.palette}) or \code{title}
+(such as \code{main}, \code{xlab}, and \code{ylab}).}
 }
 \description{
 Surface plot of eem
